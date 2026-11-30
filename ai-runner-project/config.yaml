@@ -19,13 +19,17 @@ model_list:
     litellm_params:
       model: gemini/gemini-flash-lite-latest
       api_key: os.environ/GEMINI_API_KEY
+  - model_name: llama_405b
+    litellm_params:
+      model: groq/llama-3.1-405b-reasoning
+      api_key: os.environ/GROQ_API_KEY
 
 router_settings:
   num_retries: 0
   fallbacks:
-    - planner: [backup_groq]
-    - coder: [backup_gemini]
-    - reviewer: [backup_gemini]
+    - planner: [backup_groq, llama_405b]
+    - coder: [backup_gemini, llama_405b]
+    - reviewer: [backup_gemini, llama_405b]
 
 litellm_settings:
   request_timeout: 60
