@@ -1,0 +1,231 @@
+================================================================================
+           ПОЛНОЕ РУКОВОДСТВО: СОЗДАНИЕ И ЗАПУСК AI-ПРОЕКТА С НУЛЯ
+================================================================================
+
+Дата: 30.11.2026
+Репозиторий: https://github.com/Nutey1/codespace-my
+
+================================================================================
+  ШАГ 1: СОЗДАНИЕ РЕПОЗИТОРИЯ НА GITHUB
+================================================================================
+
+1. Зайдите на https://github.com/new
+2. Введите имя репозитория (например: codespace-my)
+3. Выберите "Public" или "Private"
+4. Поставьте галочку "Add a README file"
+5. Нажмите "Create repository"
+
+================================================================================
+  ШАГ 2: ОТКРЫТИЕ В GITHUB CODESPACES (VS CODE В БРАУЗЕРЕ)
+================================================================================
+
+1. Откройте ваш репозиторий на GitHub
+2. Нажмите зелёную кнопку "Code" → вкладка "Codespaces"
+3. Нажмите "Create codespace on main"
+4. Дождитесь загрузки VS Code в браузере (обычно 1-2 минуты)
+
+================================================================================
+  ШАГ 3: УСТАНОВКА OPencode (AI-АГЕНТ ДЛЯ КОДИНГА)
+================================================================================
+
+В терминале Codespaces выполните:
+
+  npm install -g opencode
+
+Проверка:
+  opencode --version
+
+Запуск:
+  opencode                    # Запуск в текущей директории
+  opencode pair --remote      # Подключение с телефона через QR-код
+  opencode pair               # Локальное сопряжение
+
+================================================================================
+  ШАГ 4: СОЗДАНИЕ ФАЙЛОВ ПРОЕКТА
+================================================================================
+
+4.1. Создайте папку .devcontainer и файл devcontainer.json:
+------------------------------------------------------------
+mkdir -p .devcontainer
+cat > .devcontainer/devcontainer.json << 'EOF'
+{
+  "name": "AI & Python Runner",
+  "image": "mcr.microsoft.com/devcontainers/python:3.11",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "ms-python.python",
+        "ms-python.vscode-pylance"
+      ]
+    }
+  },
+  "postCreateCommand": "python3 --version && pip install --upgrade pip"
+}
+EOF
+
+4.2. Создайте файл .env с ключами API:
+--------------------------------------
+cat > .env << 'EOF'
+export GEMINI_API_KEY="ВАШ_КЛЮЧ_GEMINI"
+export GROQ_API_KEY="ВАШ_КЛЮЧ_GROQ"
+EOF
+
+4.3. Создайте config.yaml для LiteLLM:
+---------------------------------------
+cat > config.yaml << 'EOF'
+model_list:
+  - model_name: planner
+    litellm_params:
+      model: gemini/gemini-3.5-flash-lite
+      api_key: os.environ/GEMINI_API_KEY
+  - model_name: coder
+    litellm_params:
+      model: groq/openai/gpt-oss-120b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: reviewer
+    litellm_params:
+      model: groq/qwen/qwen3.8-27b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: backup_groq
+    litellm_params:
+      model: groq/openai/gpt-oss-20b
+      api_key: os.environ/GROQ_API_KEY
+  - model_name: backup_gemini
+    litellm_params:
+      model: gemini/gemini-flash-lite-latest
+      api_key: os.environ/GEMINI_API_KEY
+
+router_settings:
+  num_retries: 0
+  fallbacks:
+    - planner: [backup_groq]
+    - coder: [backup_gemini]
+    - reviewer: [backup_gemini]
+
+litellm_settings:
+  request_timeout: 60
+
+general_settings:
+  master_key: sk-local-1234
+EOF
+
+4.4. Создайте agents.py:
+------------------------
+cat > agents.py << 'EOF'
+from openai import OpenAI
+
+client = OpenAI(base_url="http://localhost:4000/v1", api_key="sk-local-1234", timeout=90)
+
+ROLES = {
+    "planner":  "Ты планировщик. Разбей задачу на короткий пронумерованный план. Код не пиши.",
+    "coder":    "Ты разработчик. Реализуй план. Верни только код и краткие пояснения.",
+    "reviewer": "Ты строгий ревьюер. Найди баги и слабые места, предложи конкретные исправления.",
+}
+
+def ask(role, content):
+    r = client.chat.completions.create(
+        model=role,
+        messages=[
+            {"role": "system", "content": ROLES[role]},
+            {"role": "user", "content": content},
+        ],
+    )
+    return r.choices[0].message.content
+
+task = input("Задача: ")
+plan = ask("planner", task)
+print("\n=== ПЛАН ===\n", plan)
+code = ask("coder", f"Задача: {task}\n\nПлан:\n{plan}")
+print("\n=== КОД ===\n", code)
+review = ask("reviewer", f"Задача: {task}\n\nКод:\n{code}")
+print("\n=== РЕВЬЮ ===\n", review)
+EOF
+
+4.5. Создайте .gitignore:
+-------------------------
+echo ".env" > .gitignore
+
+================================================================================
+  ШАГ 5: УСТАНОВКА ЗАВИСИМОСТЕЙ
+================================================================================
+
+pip install litellm openai python-dotenv
+
+================================================================================
+  ШАГ 6: ЗАПУСК ВСЕГО
+================================================================================
+
+6.1. Загрузить ключи:
+  source .env
+
+6.2. Запустить LiteLLM gateway (в отдельном терминале):
+  litellm --config config.yaml --port 4000
+
+6.3. Проверить работу gateway:
+  curl -s -H "Authorization: Bearer sk-local-1234" http://localhost:4000/health
+
+6.4. Запустить агентов:
+  python3 agents.py
+
+6.5. Быстрый старт одной командой:
+  source .env && litellm --config config.yaml --port 4000 &
+  sleep 5 && python3 agents.py
+
+================================================================================
+  ШАГ 7: КОМИТ И ПУШ В GITHUB
+================================================================================
+
+git add -A
+git commit -m "Add AI runner project"
+git push origin main
+
+ВАЖНО: Не коммитьте файл .env (он в .gitignore) — там реальные ключи!
+
+================================================================================
+  ШАГ 8: ПОДКЛЮЧЕНИЕ С ТЕЛЕФОНА (QR-КОД)
+================================================================================
+
+opencode pair --remote
+
+Отсканируйте QR-код камерой телефона из приложения OpenCode.
+Ссылка работает один раз и истекает через 5 минут.
+
+Для постоянной ссылки используйте localtunnel:
+  npx localtunnel --port 49374 --subdomain ваше-уникальное-имя
+
+================================================================================
+  ШАГ 9: ДЛЯ ПОСТОЯННОЙ РАБОТЫ 24/7 (VPS)
+================================================================================
+
+Если нужен сервер, который работает всегда:
+1. Арендуйте VPS (Timeweb, Sprinthost, RuVDS — от 150 руб/мес)
+2. Подключитесь по SSH
+3. Установите Node.js, Python, Git, PM2
+4. Клонируйте репозиторий
+5. Запустите через PM2:
+   pm2 start "litellm --config config.yaml --port 4000" --name "ai-gateway"
+   pm2 start "python3 agents.py" --name "agents"
+   pm2 startup && pm2 save
+
+================================================================================
+  ПОЛЕЗНЫЕ КОМАНДЫ
+================================================================================
+
+opencode --version          # Версия OpenCode
+python3 --version           # Версия Python
+node --version              # Версия Node.js
+pip list                    # Установленные Python-пакеты
+pm2 status                  # Статус процессов
+pm2 logs                    # Логи процессов
+pm2 restart all             # Перезапуск всех процессов
+
+================================================================================
+  ГДЕ ВЗЯТЬ КЛЮЧИ API
+================================================================================
+
+- Groq:       https://console.groq.com/  (бесплатно, без карты)
+- Gemini:     https://aistudio.google.com/ (бесплатно)
+- OpenRouter: https://openrouter.ai/     (бесплатные модели)
+
+================================================================================
+================================================================================
