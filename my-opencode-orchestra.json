@@ -1,0 +1,86 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "plugin": [
+    "opencode-rate-limit-fallback"
+  ],
+  "default_agent": "commander",
+  "agents": {
+    "commander": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "description": "Главный архитектор и играющий тимлид",
+      "system": "Ты главный архитектор и играющий тимлид. Действуй по правилу 70/30: 1) Всю рутину, шаблонный код, верстку и поиск по файлам делегируй суб-агентам (worker, explore). 2) Самые сложные архитектурные узлы, критическую бизнес-логику и баги, которые worker не смог исправить после 2 попыток, пиши и чини лично. 3) После каждого этапа обязательно отправляй код на проверку reviewer и делай финальный ревью сам."
+    },
+    "planner": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "description": "Архитектор проекта"
+    },
+    "worker": {
+      "model": "opencode/deepseek-v4.1-flash-free",
+      "description": "Основной разработчик (пишет код и правит файлы)"
+    },
+    "reviewer": {
+      "model": "groq/qwen/qwen3.8-27b",
+      "description": "Проверяющий кода и тестов"
+    },
+    "explore": {
+      "model": "opencode/nemotron-3.5-lightning-free",
+      "description": "Быстрый разведчик по файлам проекта"
+    }
+  },
+  "model": "opencode/deepseek-v4.1-flash-free",
+  "fallback_models": [
+    "opencode/deepseek-v4.1-flash-free",
+    "groq/openai/gpt-oss-120b",
+    "opencode/nemotron-3.5-super-vl-free",
+    "opencode/flint-40b-free",
+    "opencode/nemotron-3.5-lightning-free",
+    "opencode/big-pickle",
+    "opencode/beam-free",
+    "opencode/hy4-flash-free",
+    "opencode/iceman-free",
+    "opencode/mimo-v2.6-flash-free",
+    "opencode/seaglass-alpha-free",
+    "opencode/tidepool-alpha-free",
+    "console-openrouter/baidu/ernie-5.5-flash-preview:free",
+    "console-openrouter/google/gemma-4-26b-a4b-it:free",
+    "console-openrouter/google/gemma-4-31b-it:free",
+    "console-openrouter/liquid/lfm-3-1.7b:free",
+    "console-openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "console-openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "console-openrouter/nvidia/nemotron-3.5-lightning:free",
+    "console-openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "console-openrouter/particle-ai/particle-1:free",
+    "console-openrouter/recursive/flint-v1.0:free",
+    "groq/allam-2-7b",
+    "groq/openai/gpt-oss-20b",
+    "groq/qwen/qwen3.8-27b",
+    "openrouter/baidu/ernie-5.5-flash-preview:free",
+    "openrouter/google/gemma-4-26b-a4b-it:free",
+    "openrouter/google/gemma-4-31b-it:free",
+    "openrouter/liquid/lfm-3-1.7b:free",
+    "openrouter/nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free",
+    "openrouter/nvidia/nemotron-3-ultra-550b-a55b:free",
+    "openrouter/nvidia/nemotron-3.5-lightning:free",
+    "openrouter/nvidia/nemotron-3.5-super-vl:free",
+    "openrouter/particle-ai/particle-1:free",
+    "openrouter/recursive/flint-v1.0:free",
+    "requesty/gemma-4-31b-it",
+    "requesty/qwen3.5-27b",
+    "requesty/nemotron-3.5-lightning-30b-a3b"
+  ],
+  "provider": {
+    "googleai": {
+      "npm": "@ai-sdk/openai-compatible",
+      "name": "Google AI Studio",
+      "options": {
+        "baseURL": "https://generativelanguage.googleapis.com/v1beta/openai",
+        "apiKey": "{env:GOOGLE_API_KEY}"
+      },
+      "models": {
+        "gemini-3.6-flash": {
+          "name": "Gemini 3.6 Flash"
+        }
+      }
+    }
+  }
+}
