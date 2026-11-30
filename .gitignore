@@ -1,5 +1,0 @@
-# Локальные секреты и авторизация — не коммитить
-my-opencode-auth.json
-.env
-.env.*
-!.env.example
